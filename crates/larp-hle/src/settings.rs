@@ -1000,6 +1000,13 @@ fn listed_within(w: u32, h: u32) -> (u32, u32) {
         .unwrap_or((1280, 720))
 }
 
+static MAP_PLANE: std::sync::OnceLock<(u32,u32)> = std::sync::OnceLock::new();
+
+/// Called by the back-buffer budget callback after both allocations are sized.
+pub fn enable_map_plane(size: (u32,u32)) {
+    let _ = MAP_PLANE.set(size);
+}
+
 /// Retail b99f876b: the UI plane (the video settings' `uiOverlay` +0x638 and
 /// `uiResolution` +0x63C, +0x640). With it on, the title makes a second set
 /// of back buffers at that size, draws its interface into it and hands both
@@ -1039,6 +1046,15 @@ unsafe fn ui_layout(block: *mut u8, first: bool) {
             if let Some(f) = ON_OUTPUT.get() {
                 f(run.0, run.1);
             }
+        }
+        if let Some(&(w,h)) = MAP_PLANE.get() {
+            write(block, 0x638, Kind::Bool, 1.0);
+            write(block, 0x63C, Kind::U32, f64::from(w));
+            write(block, 0x640, Kind::U32, f64::from(h));
+            if first {
+                println!("ui layout      dedicated map plane requested {w}x{h}, stock zoom");
+            }
+            return;
         }
         match *run {
             (0, _) | (_, 0) => {}
