@@ -444,16 +444,15 @@ fn backbuffer_budget(
             Some((size, patched)) => patched && size == (w, h),
             None => patch_backbuffer_budget(&sites, base, w, h, ui),
         };
-        // A separate UI is safe only when both back-buffer sites succeeded
-        // and the ultrawide patches have settled with this exact target.
-        if ready && let Some(size) = ui
-            && larp_ultrawide::dedicated_map_plane((w,h), size)
-        {
-            larp_hle::settings::enable_map_plane(size);
-        }
         if enlarged && ready {
             larp_hle::dlss::render_pools_ready(w, h);
         }
+        // Return the size synchronously, only after both budget sites succeeded.
+        ui.filter(|&size| ready && larp_ultrawide::dedicated_map_plane((w, h), size))
+            .map(|size| larp_hle::settings::MapPlane {
+                output: (w, h),
+                size,
+            })
     });
 }
 

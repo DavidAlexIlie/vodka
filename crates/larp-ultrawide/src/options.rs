@@ -359,7 +359,8 @@ mod tests {
 // Opt-in for the 2560x1080 UI-plane workaround. Missing keys retain stock behaviour.
 pub(crate) fn plane_setting() -> String {
     let path = dll_dir().join(INI_NAME);
-    let enabled = std::fs::read_to_string(path).ok()
+    let enabled = std::fs::read_to_string(path)
+        .ok()
         .and_then(|text| value(&text, "map_test"))
         .is_some_and(|v| v.eq_ignore_ascii_case("plane"));
     if enabled {
